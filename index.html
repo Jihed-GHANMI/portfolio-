@@ -2194,7 +2194,7 @@
   <!-- FOOTER -->
   <footer>
     <div class="wrap">
-      <p>© 2026 Jihed GHANMI · Data Scientist | Conçu avec élégance, rigueur et passion.<br><a href="admin.html" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--fg-muted);text-decoration:none;" onmouseover="this.style.color=var(--royal)" onmouseout="this.style.color=var(--fg-muted)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> <span>Accès Backoffice IA &amp; RAG (Privé)</span></a></p>
+      <p>© 2026 Jihed GHANMI · Data Scientist | Conçu avec élégance, rigueur et passion.</p>
     </div>
   </footer>
 
@@ -2331,14 +2331,9 @@
           <span>Parcours, projets &amp; compétences</span>
         </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 6px;">
-        <a href="admin.html" title="Espace Backoffice IA" class="ai-close-btn" style="text-decoration: none;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        </a>
-        <button id="aiCloseBtn" class="ai-close-btn" onclick="document.getElementById('aiChatModal').classList.remove('open')" title="Fermer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
+      <button id="aiCloseBtn" class="ai-close-btn" onclick="document.getElementById('aiChatModal').classList.remove('open')" title="Fermer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
     </div>
 
     <div id="chatMessages" class="ai-chat-messages">
@@ -2371,11 +2366,19 @@
       // Données de connaissances RAG locales
       var ragData = null;
 
+        // Charger la base RAG personnalisée si présente, sinon data/knowledge.json
+      try {
+        var customFull = localStorage.getItem('admin_custom_knowledge_full');
+        if (customFull) {
+          ragData = JSON.parse(customFull);
+        }
+      } catch(e) {}
+
       // Charger knowledge.json
       fetch('data/knowledge.json')
         .then(function(res){ return res.json(); })
         .then(function(data){
-          ragData = data;
+          if (!ragData) ragData = data;
           console.log("Base RAG chargée avec succès :", data.projects.length, "projets.");
         })
         .catch(function(err){
@@ -2463,7 +2466,11 @@
         try {
           var apiKeyLocal = localStorage.getItem('admin_api_key') || '';
           var providerLocal = localStorage.getItem('admin_provider') || 'gemini';
-          var modelLocal = localStorage.getItem('admin_model') || 'gemini-1.5-flash';
+          var modelLocal = localStorage.getItem('admin_model') || 'gemini-2.5-flash';
+          if (modelLocal === 'gemini-1.5-flash' || modelLocal === 'gemini-2.0-flash') {
+            modelLocal = 'gemini-2.5-flash';
+          }
+          var tempLocal = localStorage.getItem('admin_temp') || '0.35';
           var promptLocal = localStorage.getItem('admin_prompt') || '';
 
           var res = await fetch('/api/chat', {
@@ -2475,6 +2482,7 @@
               apiKeyOverride: apiKeyLocal,
               providerOverride: providerLocal,
               modelOverride: modelLocal,
+              temperatureOverride: tempLocal,
               systemPromptOverride: promptLocal
             })
           });
@@ -2510,9 +2518,13 @@
           .replace(/\n/g, '<br>');
       }
 
+      function normalizeText(str) {
+        return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+
       function getRelevantChunks(q) {
         if (!ragData) return [];
-        var words = q.toLowerCase().split(/\s+/).filter(function(w){ return w.length > 2; });
+        var words = normalizeText(q).split(/\s+/).filter(function(w){ return w.length > 2; });
         var list = [];
 
         // Prise en compte des documents / fiches apprises depuis le Backoffice
@@ -2525,12 +2537,21 @@
           }
         } catch(e) {}
 
-        list.push({ title: "Profil & Bio", text: ragData.profile.bio + " Email: " + ragData.profile.email + " Tél: " + ragData.profile.phone + " Lieu: " + ragData.profile.location });
+        // Prise en compte de custom_learning intégré dans knowledge.json
+        if (ragData.custom_learning && Array.isArray(ragData.custom_learning)) {
+          ragData.custom_learning.forEach(function(c){
+            list.push({ title: c.title || "Document Appris", text: (c.category ? "[" + c.category + "] " : "") + (c.content || c.text || "") });
+          });
+        }
+
+        if (ragData.profile) {
+          list.push({ title: "Profil & Bio", text: ragData.profile.bio + " Email: " + ragData.profile.email + " Tél: " + ragData.profile.phone + " Lieu: " + ragData.profile.location });
+        }
         if (ragData.education) {
-          ragData.education.forEach(function(e){ list.push({ title: e.degree, text: e.degree + " (" + (e.honors||"") + ") : " + (e.skills_learned||e.skills||"") }); });
+          ragData.education.forEach(function(e){ list.push({ title: e.degree, text: e.degree + " (" + (e.honors||"") + ") : " + (e.skills_learned||e.skills||e.details||"") }); });
         }
         if (ragData.experiences) {
-          ragData.experiences.forEach(function(x){ list.push({ title: x.role, text: x.company + " - " + (x.description||x.desc||"") }); });
+          ragData.experiences.forEach(function(x){ list.push({ title: x.role, text: (x.company || "") + " - " + (x.description||x.desc||"") }); });
         }
         if (ragData.projects) {
           ragData.projects.forEach(function(p){ list.push({ title: p.title, text: p.summary + " [Technos: " + (p.technologies ? p.technologies.join(', ') : "") + "]" }); });
@@ -2541,15 +2562,16 @@
 
         var scored = list.map(function(item){
           var score = 0;
-          var combined = (item.title + " " + item.text).toLowerCase();
+          var normTitle = normalizeText(item.title);
+          var combined = normTitle + " " + normalizeText(item.text);
           words.forEach(function(w){
-            if (combined.includes(w)) score += (item.title.toLowerCase().includes(w) ? 4 : 1);
+            if (combined.includes(w)) score += (normTitle.includes(w) ? 4 : 1);
           });
           return { item: item, score: score };
         });
 
         scored.sort(function(a,b){ return b.score - a.score; });
-        return scored.slice(0, 3).filter(function(s){ return s.score > 0; }).map(function(s){ return s.item; });
+        return scored.slice(0, 5).filter(function(s){ return s.score > 0; }).map(function(s){ return s.item; });
       }
 
       function generateLocalRAGReply(query, chunks) {

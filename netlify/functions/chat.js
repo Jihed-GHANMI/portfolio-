@@ -1,5 +1,5 @@
 // netlify/functions/chat.js
-// Micro-service Serverless pour l'agent IA de Jihed GHANMI avec support RAG & multi-fournisseurs (Gemini & Groq)
+// Micro-service Serverless pour l'agent IA de Jihed GHANMI avec support RAG & multi-fournisseurs (Gemini, Groq & NVIDIA NIM)
 
 exports.handler = async (event, context) => {
   // CORS Headers
@@ -20,18 +20,41 @@ exports.handler = async (event, context) => {
 
   try {
     const payload = JSON.parse(event.body || '{}');
-    const { message, contextChunks, history, apiKeyOverride, providerOverride, modelOverride, systemPromptOverride } = payload;
+    const {
+      message,
+      contextChunks,
+      history,
+      apiKeyOverride,
+      providerOverride,
+      modelOverride,
+      temperatureOverride,
+      systemPromptOverride,
+      includeSources
+    } = payload;
 
     if (!message || typeof message !== 'string') {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Message requis' }) };
     }
 
-    // Récupération de la clé API (Environnement Netlify prioritaire, ou clé saisie dans le backoffice)
-    const geminiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY || (apiKeyOverride && apiKeyOverride.startsWith('AIza') ? apiKeyOverride : null);
-    const groqKey = process.env.GROQ_API_KEY || (apiKeyOverride && apiKeyOverride.startsWith('gsk_') ? apiKeyOverride : null);
+    const cleanOverrideKey = typeof apiKeyOverride === 'string' ? apiKeyOverride.trim() : '';
 
-    const provider = providerOverride || (groqKey ? 'groq' : 'gemini');
-    const apiKey = provider === 'groq' ? (groqKey || apiKeyOverride) : (geminiKey || apiKeyOverride);
+    // Récupération de la clé API (Environnement Netlify prioritaire, ou clé saisie dans le backoffice)
+    const geminiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY || (cleanOverrideKey.startsWith('AIza') ? cleanOverrideKey : null);
+    const groqKey = process.env.GROQ_API_KEY || (cleanOverrideKey.startsWith('gsk_') ? cleanOverrideKey : null);
+    const nvidiaKey = process.env.NVIDIA_API_KEY || (cleanOverrideKey.startsWith('nvapi-') ? cleanOverrideKey : null);
+
+    let provider = providerOverride || (groqKey ? 'groq' : (nvidiaKey ? 'nvidia' : 'gemini'));
+    if (provider === 'custom') provider = 'nvidia';
+
+    let apiKey = cleanOverrideKey || null;
+    if (!apiKey) {
+      if (provider === 'groq') apiKey = groqKey;
+      else if (provider === 'nvidia') apiKey = nvidiaKey;
+      else apiKey = geminiKey;
+    }
+
+    const parsedTemp = parseFloat(temperatureOverride);
+    const temperature = Number.isFinite(parsedTemp) ? Math.min(1, Math.max(0, parsedTemp)) : 0.35;
 
     // Formulation du prompt RAG avec consignes de rigueur
     const defaultSystemPrompt = `Tu es l'assistant de profil professionnel de Jihed GHANMI, Data Scientist (Finance & IA appliquée).
@@ -58,17 +81,21 @@ DIRECTIVES ABSOLUES :
 - Ne mentionne JAMAIS de métadonnées, jamais de préfixe comme "Source 1", "FAQ", "Dossier RAG", "D'après les documents", etc.
 - Réponds directement et professionnellement au recruteur ou visiteur sans aucun artifice.`;
 
-    const systemPrompt = systemPromptOverride || defaultSystemPrompt;
+    const systemPrompt = (systemPromptOverride && systemPromptOverride.trim()) ? systemPromptOverride.trim() : defaultSystemPrompt;
 
     let ragContextText = "";
     if (contextChunks && Array.isArray(contextChunks) && contextChunks.length > 0) {
-      ragContextText = "\n\n=== CONNAISSANCES OFFICIELLES SUR JIHED GHANMI (RAG) ===\n" + 
-        contextChunks.map((c, i) => `[Source ${i+1}: ${c.title || 'Info'}]\n${c.content || c.text || JSON.stringify(c)}`).join("\n\n");
+      ragContextText = "\n\n=== CONNAISSANCES OFFICIELLES SUR JIHED GHANMI ===\n" +
+        contextChunks.map((c, i) => `[Bloc ${i + 1}: ${c.title || 'Info'}]\n${c.content || c.text || JSON.stringify(c)}`).join("\n\n");
     }
+
+    const chunkTitles = (includeSources && Array.isArray(contextChunks))
+      ? contextChunks.map(c => c.title).filter(Boolean)
+      : [];
 
     // 1. SI AUCUNE CLÉ API N'EST CONFIGURÉE : Réponses professionnelles directes basées sur le RAG
     if (!apiKey) {
-      const qLower = message.toLowerCase();
+      const qLower = message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       let smartFallbackReply = "";
 
       if (qLower.includes('master') || qLower.includes('diplom') || qLower.includes('etude') || qLower.includes('formation') || qLower.includes('ecole') || qLower.includes('esct')) {
@@ -100,9 +127,7 @@ DIRECTIVES ABSOLUES :
       } else if (contextChunks && contextChunks.length > 0) {
         const topChunk = contextChunks[0];
         let clean = topChunk.content || topChunk.text || "";
-        clean = clean.replace(/^FAQ\s*:\s*[^
-]+
-*/i, '');
+        clean = clean.replace(/^FAQ\s*:\s*[^\n]+\n*/i, '');
         clean = clean.replace(/^\[[^\]]+\]\s*/i, '');
         smartFallbackReply = clean.trim();
       } else {
@@ -114,53 +139,74 @@ DIRECTIVES ABSOLUES :
         headers,
         body: JSON.stringify({
           reply: smartFallbackReply,
-          sources: [],
+          sources: chunkTitles,
+          provider: 'RAG Local',
           isFallback: true
         })
       };
     }
 
-    // 2. APPEL VERS L'API GOOGLE GEMINI 1.5 FLASH (GRATUITE)
+    // 2. APPEL VERS L'API GOOGLE GEMINI (GRATUITE)
     if (provider === 'gemini') {
-      const model = modelOverride || 'gemini-1.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const requestedModel = (modelOverride && modelOverride.trim()) ? modelOverride.trim() : 'gemini-2.5-flash';
+      const callGemini = async (targetModel) => {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const historyParts = Array.isArray(history)
+          ? history.slice(-4).map(h => ({
+              role: h.role === 'assistant' ? 'model' : 'user',
+              parts: [{ text: h.content || '' }]
+            }))
+          : [];
+        const fullPrompt = `${systemPrompt}${ragContextText}\n\nQuestion de l'utilisateur : ${message}`;
+        const contents = [...historyParts, { role: 'user', parts: [{ text: fullPrompt }] }];
 
-      const fullPrompt = `${systemPrompt}${ragContextText}\n\nQuestion de l'utilisateur : ${message}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents,
+            generationConfig: {
+              temperature: temperature,
+              maxOutputTokens: 600
+            }
+          })
+        });
+        const data = await res.json();
+        return { res, data, modelUsed: targetModel };
+      };
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-          generationConfig: {
-            temperature: 0.35,
-            maxOutputTokens: 600
-          }
-        })
-      });
+      let result = await callGemini(requestedModel);
 
-      const data = await res.json();
-      if (!res.ok) {
-        const errMsg = data.error?.message || 'Erreur API Gemini';
-        return { statusCode: res.status, headers, body: JSON.stringify({ error: errMsg }) };
+      // Fallback automatique si un ancien nom de modèle (ex: gemini-1.5-flash / gemini-2.0-flash) est retiré
+      if (!result.res.ok && result.res.status === 404 && requestedModel !== 'gemini-2.5-flash') {
+        result = await callGemini('gemini-2.5-flash');
       }
 
-      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Désolé, je n'ai pas pu générer de réponse.";
+      if (!result.res.ok) {
+        const errMsg = result.data.error?.message || 'Erreur API Gemini';
+        return { statusCode: result.res.status, headers, body: JSON.stringify({ error: errMsg }) };
+      }
+
+      const replyText = result.data.candidates?.[0]?.content?.parts?.[0]?.text || "Désolé, je n'ai pas pu générer de réponse.";
       return {
         statusCode: 200,
         headers,
         body: JSON.stringify({
           reply: replyText,
-          sources: [],
-          provider: 'Google Gemini'
+          sources: chunkTitles,
+          provider: `Google Gemini (${result.modelUsed})`
         })
       };
     }
 
-    // 3. APPEL VERS L'API GROQ (LLAMA-3 GRATUITE)
-    if (provider === 'groq') {
-      const model = modelOverride || 'llama-3.3-70b-versatile';
-      const url = 'https://api.groq.com/openai/v1/chat/completions';
+    // 3. APPEL VERS L'API GROQ OU NVIDIA NIM (COMPATIBLE OPENAI)
+    if (provider === 'groq' || provider === 'nvidia') {
+      const isGroq = provider === 'groq';
+      const defaultModel = isGroq ? 'llama-3.3-70b-versatile' : 'meta/llama-3.1-70b-instruct';
+      const model = (modelOverride && modelOverride.trim()) ? modelOverride.trim() : defaultModel;
+      const url = isGroq
+        ? 'https://api.groq.com/openai/v1/chat/completions'
+        : 'https://integrate.api.nvidia.com/v1/chat/completions';
 
       const messages = [
         { role: 'system', content: `${systemPrompt}${ragContextText}` }
@@ -183,14 +229,14 @@ DIRECTIVES ABSOLUES :
         body: JSON.stringify({
           model: model,
           messages: messages,
-          temperature: 0.35,
+          temperature: temperature,
           max_tokens: 600
         })
       });
 
       const data = await res.json();
       if (!res.ok) {
-        const errMsg = data.error?.message || 'Erreur API Groq';
+        const errMsg = data.error?.message || `Erreur API ${isGroq ? 'Groq' : 'NVIDIA NIM'}`;
         return { statusCode: res.status, headers, body: JSON.stringify({ error: errMsg }) };
       }
 
@@ -200,8 +246,8 @@ DIRECTIVES ABSOLUES :
         headers,
         body: JSON.stringify({
           reply: replyText,
-          sources: [],
-          provider: 'Groq Cloud'
+          sources: chunkTitles,
+          provider: isGroq ? `Groq Cloud (${model})` : `NVIDIA NIM (${model})`
         })
       };
     }

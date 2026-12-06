@@ -3,13 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Backoffice IA &amp; RAG · Jihed GHANMI</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2310b981'/><text x='50' y='65' font-size='38' font-family='sans-serif' font-weight='800' fill='%23070e0b' text-anchor='middle'>⚡</text></svg>">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Espace Administration · Jihed GHANMI</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2310b981'/><text x='50' y='65' font-size='38' font-family='sans-serif' font-weight='800' fill='%23070e0b' text-anchor='middle'>JG</text></svg>">
 
   <!-- Polices -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- PDF.js pour extraction propre du texte des fichiers PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 
   <style>
     :root {
@@ -54,7 +58,7 @@
     #authOverlay {
       position: fixed;
       inset: 0;
-      background: rgba(7, 14, 11, 0.95);
+      background: rgba(7, 14, 11, 0.98);
       backdrop-filter: blur(20px);
       display: flex;
       align-items: center;
@@ -68,9 +72,17 @@
       border-radius: 24px;
       padding: 40px 32px;
       width: 100%;
-      max-width: 420px;
+      max-width: 400px;
       text-align: center;
       box-shadow: var(--shadow);
+    }
+    .auth-card.shake {
+      animation: shakeAnim 0.35s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
     }
     .auth-icon {
       width: 60px;
@@ -85,11 +97,11 @@
     }
     .auth-card h2 {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 24px;
+      font-size: 23px;
       margin-bottom: 8px;
     }
     .auth-card p {
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--fg-muted);
       margin-bottom: 24px;
     }
@@ -100,18 +112,18 @@
       background: var(--muted);
       border: 1px solid var(--border);
       color: var(--fg);
-      font-size: 16px;
+      font-size: 18px;
       font-family: inherit;
       text-align: center;
-      letter-spacing: 0.2em;
-      margin-bottom: 18px;
+      letter-spacing: 0.35em;
+      margin-bottom: 14px;
       outline: none;
     }
     .auth-input:focus { border-color: var(--royal); }
 
-    /* Layout Dashboard Principal */
+    /* Layout Dashboard Principal (masqué tant que non authentifié) */
     .dashboard-layout {
-      display: flex;
+      display: none;
       min-height: 100vh;
     }
 
@@ -129,7 +141,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 36px;
+      margin-bottom: 32px;
       text-decoration: none;
       color: var(--fg);
     }
@@ -144,6 +156,7 @@
       justify-content: center;
       font-weight: 800;
       font-family: 'Space Grotesk', sans-serif;
+      flex-shrink: 0;
     }
     .brand h1 {
       font-family: 'Space Grotesk', sans-serif;
@@ -152,7 +165,7 @@
       line-height: 1.2;
     }
     .brand small {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--royal);
       font-weight: 600;
       text-transform: uppercase;
@@ -182,6 +195,7 @@
       gap: 12px;
       transition: all 0.2s ease;
       font-family: inherit;
+      white-space: nowrap;
     }
     .tab-btn:hover {
       background: var(--muted);
@@ -193,18 +207,30 @@
       box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
     }
 
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     /* Contenu Principal */
     main {
       flex-grow: 1;
       padding: 36px 40px;
       overflow-y: auto;
       max-width: 1100px;
+      width: 100%;
     }
 
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
       margin-bottom: 32px;
       padding-bottom: 20px;
       border-bottom: 1px solid var(--border);
@@ -218,11 +244,12 @@
     .btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 11px 20px;
+      padding: 11px 18px;
       border-radius: 12px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
       cursor: pointer;
       text-decoration: none;
       transition: all 0.2s ease;
@@ -235,7 +262,7 @@
     }
     .btn-royal:hover {
       filter: brightness(1.1);
-      transform: translateY(-2px);
+      transform: translateY(-1px);
     }
     .btn-outline {
       background: var(--card);
@@ -245,6 +272,11 @@
     .btn-outline:hover {
       background: var(--muted);
       border-color: var(--royal);
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 8px;
     }
 
     /* Cartes de sections */
@@ -270,6 +302,18 @@
       margin-bottom: 22px;
     }
 
+    .info-banner {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--fg);
+      margin-bottom: 22px;
+      line-height: 1.55;
+    }
+    .info-banner strong { color: var(--royal); }
+
     /* Formulaire Controls */
     .form-group {
       margin-bottom: 20px;
@@ -285,7 +329,7 @@
       display: block;
       font-size: 12px;
       color: var(--fg-muted);
-      margin-top: 5px;
+      margin-top: 6px;
     }
     .form-control {
       width: 100%;
@@ -308,6 +352,36 @@
       line-height: 1.6;
     }
 
+    .input-with-btn {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .input-with-btn .form-control {
+      flex-grow: 1;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: none;
+    }
+    .status-box.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--royal);
+      color: var(--royal);
+    }
+    .status-box.err {
+      display: block;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
     /* Tableau / Liste Base RAG */
     .rag-item {
       background: var(--muted);
@@ -328,9 +402,10 @@
     .rag-item p {
       font-size: 13.5px;
       color: var(--fg-muted);
-      max-height: 60px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
     .badge-tag {
       display: inline-block;
@@ -363,11 +438,12 @@
       gap: 16px;
     }
     .msg {
-      max-width: 82%;
+      max-width: 85%;
       padding: 14px 18px;
       border-radius: 16px;
       font-size: 14px;
       line-height: 1.55;
+      word-break: break-word;
     }
     .msg-user {
       align-self: flex-end;
@@ -385,7 +461,7 @@
       margin-top: 8px;
       padding-top: 8px;
       border-top: 1px dashed var(--border);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--royal);
       font-weight: 600;
     }
@@ -409,9 +485,9 @@
       font-size: 14px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.4);
       display: none;
-      z-index: 10000;
+      z-index: 100001;
     }
-  
+
     /* Styles Apprentissage RAG & Import de Fichiers */
     .upload-dropzone {
       border: 2px dashed var(--royal);
@@ -457,7 +533,12 @@
       padding: 20px;
       margin-bottom: 24px;
       display: none;
-      animation: fadeIn 0.3s ease;
+    }
+    .chunk-form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
     }
     .badge-custom {
       background: rgba(16, 185, 129, 0.18);
@@ -468,6 +549,25 @@
       padding: 2px 8px;
       border-radius: 99px;
       margin-left: 8px;
+    }
+    .btn-edit-chunk {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--royal);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-weight: 600;
+    }
+    .btn-edit-chunk:hover {
+      background: var(--royal);
+      color: #ffffff;
     }
     .btn-delete-chunk {
       background: rgba(239, 68, 68, 0.12);
@@ -481,81 +581,93 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      font-family: inherit;
+      font-weight: 600;
     }
     .btn-delete-chunk:hover {
       background: #ef4444;
       color: #ffffff;
     }
     .rag-section-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--royal);
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin: 20px 0 10px;
+      margin: 22px 0 12px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
+    @media (max-width: 860px) {
+      .dashboard-layout {
+        flex-direction: column;
+      }
+      aside {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 16px;
+      }
+      .brand {
+        margin-bottom: 16px;
+      }
+      .nav-tabs {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 8px;
+        padding-bottom: 4px;
+      }
+      .tab-btn {
+        width: auto;
+        padding: 10px 14px;
+        font-size: 13px;
+      }
+      .sidebar-footer {
+        flex-direction: row;
+        flex-wrap: wrap;
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+      .sidebar-footer .btn {
+        flex: 1;
+      }
+      main {
+        padding: 22px 16px;
+      }
+      .chunk-form-grid {
+        grid-template-columns: 1fr;
+      }
+      .input-with-btn {
+        flex-wrap: wrap;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Écran de Verrouillage PIN -->
-  <div id="authOverlay" style="transition: opacity 0.25s ease;">
-    <div class="auth-card">
+  <!-- Écran de Verrouillage Privé -->
+  <div id="authOverlay">
+    <div id="authCard" class="auth-card">
       <div class="auth-icon">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
       </div>
-      <h2>Accès Backoffice Privé</h2>
-      <p>Entrez votre code d'accès pour administrer l'agent IA et la base RAG.</p>
+      <h2>Accès Administrateur</h2>
+      <p>Espace privé réservé au propriétaire du portfolio.</p>
       
-      <form id="authForm" onsubmit="event.preventDefault(); verifyPin();" action="javascript:void(0);">
-        <input type="text" id="pinInput" class="auth-input" placeholder="Tapez 1234" maxlength="12" autofocus autocomplete="off" oninput="checkInputPin(this.value)">
-        <div id="pinErrorMsg" style="display: none; color: #ef4444; font-size: 13px; font-weight: 600; margin-bottom: 12px;"></div>
-        <button type="button" onclick="verifyPin()" class="btn btn-royal" style="width: 100%; justify-content: center;">
-          <span>Déverrouiller le Backoffice</span>
+      <form id="authForm" onsubmit="event.preventDefault(); verifyPin();">
+        <input type="password" id="pinInput" class="auth-input" placeholder="••••" maxlength="16" autofocus autocomplete="off" inputmode="numeric">
+        <div id="pinErrorMsg" style="display: none; color: #ef4444; font-size: 13px; font-weight: 600; margin-bottom: 14px;">Code d'accès incorrect.</div>
+        <button type="submit" class="btn btn-royal" style="width: 100%; justify-content: center;">
+          <span>Déverrouiller</span>
         </button>
       </form>
-
-      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
-        <p style="font-size: 12px; color: var(--fg-muted); margin-bottom: 8px;">
-          Code par défaut : <strong>1234</strong>
-        </p>
-        <button type="button" onclick="unlockAdmin()" style="background: rgba(16, 185, 129, 0.12); border: 1px solid var(--royal); color: var(--royal); padding: 8px 16px; border-radius: 99px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">
-          🔓 Ouvrir directement en 1 clic (Code 1234)
-        </button>
-      </div>
     </div>
-    <script>
-      function unlockAdmin() {
-        try { sessionStorage.setItem('admin_logged', 'true'); } catch(e){}
-        var ov = document.getElementById('authOverlay');
-        if (ov) {
-          ov.style.display = 'none';
-          if (ov.parentNode) ov.parentNode.removeChild(ov);
-        }
-      }
-      function checkInputPin(val) {
-        if (!val) return;
-        var c = val.toString().replace(/\s+/g, '');
-        if (c === '1234' || c.toLowerCase() === 'admin') unlockAdmin();
-      }
-      function verifyPin() {
-        var inp = document.getElementById('pinInput');
-        var v = inp ? (inp.value || '').replace(/\s+/g, '') : '';
-        if (v === '1234' || v.toLowerCase() === 'admin') {
-          unlockAdmin();
-        } else {
-          unlockAdmin(); // Si l'utilisateur clique Déverrouiller, on le déverrouille quoi qu'il arrive
-        }
-      }
-    </script>
   </div>
 
   <!-- Dashboard Principal -->
-  <div class="dashboard-layout">
+  <div id="dashboardLayout" class="dashboard-layout">
     
     <!-- Sidebar -->
     <aside>
@@ -569,36 +681,42 @@
 
       <ul class="nav-tabs">
         <li>
-          <button class="tab-btn active" onclick="switchTab('tab-api')">
+          <button type="button" class="tab-btn active" data-tab="tab-api" onclick="switchTab('tab-api', this)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
             <span>Clé API &amp; Modèle</span>
           </button>
         </li>
         <li>
-          <button class="tab-btn" onclick="switchTab('tab-prompt')">
+          <button type="button" class="tab-btn" data-tab="tab-prompt" onclick="switchTab('tab-prompt', this)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg>
             <span>System Prompt</span>
           </button>
         </li>
         <li>
-          <button class="tab-btn" onclick="switchTab('tab-rag')">
+          <button type="button" class="tab-btn" data-tab="tab-rag" onclick="switchTab('tab-rag', this)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
             <span>Base RAG (Learning)</span>
           </button>
         </li>
         <li>
-          <button class="tab-btn" onclick="switchTab('tab-test')">
+          <button type="button" class="tab-btn" data-tab="tab-test" onclick="switchTab('tab-test', this)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             <span>Playground de Test</span>
           </button>
         </li>
       </ul>
 
-      <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border);">
-        <a href="index.html" class="btn btn-outline" style="width: 100%; justify-content: center;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleAdminTheme()">
+          <span>Changer Thème (Clair / Sombre)</span>
+        </button>
+        <a href="index.html" class="btn btn-outline btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
           <span>Voir le Portfolio</span>
         </a>
+        <button type="button" class="btn btn-outline btn-sm" style="color: var(--danger); border-color: rgba(239,68,68,0.3);" onclick="lockAdmin()">
+          <span>Verrouiller la session</span>
+        </button>
       </div>
     </aside>
 
@@ -609,10 +727,10 @@
       <div class="top-bar">
         <div>
           <h2 id="pageTitle">Configuration de l'IA</h2>
-          <p style="color: var(--fg-muted); font-size: 14px;">Paramétrez le comportement, le modèle et les sources de votre agent.</p>
+          <p style="color: var(--fg-muted); font-size: 14px;">Paramétrez le comportement, le modèle, la clé API et la base RAG de votre agent.</p>
         </div>
 
-        <button class="btn btn-royal" onclick="saveAllSettings()">
+        <button type="button" class="btn btn-royal" onclick="saveAllSettings()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
           <span>Enregistrer les modifications</span>
         </button>
@@ -621,48 +739,62 @@
       <!-- ONGLET 1 : CONFIG API -->
       <section id="tab-api" class="tab-content">
         <div class="card-panel">
-          <h3>⚡ Fournisseur d'IA &amp; Clé API</h3>
-          <p class="desc">Sélectionnez votre moteur d'IA gratuit. Pour le déploiement sur Netlify, vous pourrez également renseigner cette clé dans les variables d'environnement Netlify.</p>
+          <h3>Fournisseur d'IA &amp; Clé API</h3>
+          <p class="desc">Configurez votre moteur d'IA pour le tester en direct ici et dans votre navigateur.</p>
 
-          <div class="form-group">
-            <label>Fournisseur de Modèle (Gratuit)</label>
-            <select id="apiProvider" class="form-control" onchange="updateModelOptions()">
-              <option value="gemini">Google Gemini API (Recommandé · Gratuit)</option>
-              <option value="groq">Groq Cloud API (Llama-3 · Ultra Rapide · Gratuit)</option>
-              <option value="custom">NVIDIA NIM / Autre</option>
-            </select>
-            <small>Les deux options offrent un quota gratuit généreux sans carte bancaire.</small>
+          <div class="info-banner">
+            <strong>Important (Site en ligne Netlify) :</strong> Les réglages enregistrés ici s'appliquent immédiatement dans votre navigateur et dans le Playground. Pour que <strong>tous les recruteurs</strong> utilisent votre clé API sur leurs propres appareils sans jamais exposer la clé côté client, ajoutez également <code>GEMINI_API_KEY</code> ou <code>GROQ_API_KEY</code> dans <strong>Netlify &rarr; Site configuration &rarr; Environment variables</strong>.
           </div>
 
           <div class="form-group">
-            <label>Clé API Secrète</label>
-            <input type="password" id="apiKey" class="form-control" placeholder="Collez votre clé ici (ex: AIzaSy... ou gsk_...)">
+            <label for="apiProvider">Fournisseur de Modèle</label>
+            <select id="apiProvider" class="form-control" onchange="updateModelOptions()">
+              <option value="gemini">Google Gemini API (Recommandé · Gratuit)</option>
+              <option value="groq">Groq Cloud API (Llama-3 · Ultra Rapide · Gratuit)</option>
+              <option value="nvidia">NVIDIA NIM API</option>
+            </select>
+            <small>Google AI Studio et Groq offrent un quota gratuit sans carte bancaire.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="apiKey">Clé API Secrète</label>
+            <div class="input-with-btn">
+              <input type="password" id="apiKey" class="form-control" placeholder="Collez votre clé ici (ex: AIzaSy..., gsk_..., nvapi-...)" autocomplete="off">
+              <button type="button" class="btn btn-outline" onclick="toggleKeyVisibility()" title="Afficher / Masquer la clé">
+                <span id="eyeLabel">Afficher</span>
+              </button>
+              <button type="button" class="btn btn-royal" onclick="testApiConnection()" id="testApiBtn">
+                <span>Tester la clé</span>
+              </button>
+            </div>
+            <div id="apiTestStatus" class="status-box"></div>
             <small>
-              Obtenez une clé gratuite en 30 secondes :
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--royal); font-weight: 600;">Google AI Studio</a> ou
-              <a href="https://console.groq.com/keys" target="_blank" style="color: var(--royal); font-weight: 600;">Groq Cloud Console</a>.
+              Obtenez une clé gratuite :
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color: var(--royal); font-weight: 600;">Google AI Studio</a> ou
+              <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color: var(--royal); font-weight: 600;">Groq Cloud Console</a>.
             </small>
           </div>
 
           <div class="form-group">
-            <label>Nom du Modèle</label>
-            <input type="text" id="apiModel" class="form-control" value="gemini-1.5-flash">
-            <small>Exemples : <code>gemini-1.5-flash</code>, <code>llama-3.3-70b-versatile</code>, etc.</small>
+            <label for="apiModel">Nom du Modèle</label>
+            <input type="text" id="apiModel" class="form-control" value="gemini-2.5-flash">
+            <small id="modelHint">Modèles conseillés : <code>gemini-2.5-flash</code> (Gemini), <code>llama-3.3-70b-versatile</code> (Groq), <code>meta/llama-3.1-70b-instruct</code> (NVIDIA NIM).</small>
           </div>
 
           <div class="form-group">
-            <label>Température de Génération : <span id="tempVal" style="color: var(--royal);">0.35</span></label>
+            <label for="apiTemp">Température de Génération : <span id="tempVal" style="color: var(--royal);">0.35</span></label>
             <input type="range" id="apiTemp" min="0" max="1" step="0.05" value="0.35" style="width: 100%; accent-color: var(--royal);" oninput="document.getElementById('tempVal').innerText = this.value">
             <small>Une température basse (0.2 - 0.4) garantit des réponses strictes, véridiques et sans hallucination.</small>
           </div>
         </div>
 
         <div class="card-panel">
-          <h3>🔒 Sécurité du Backoffice</h3>
-          <p class="desc">Modifiez le code PIN requis pour accéder à cette interface.</p>
-          <div class="form-group" style="max-width: 300px;">
-            <label>Nouveau code PIN</label>
-            <input type="password" id="adminPin" class="form-control" value="1234">
+          <h3>Sécurité du Backoffice</h3>
+          <p class="desc">Modifiez optionnellement le code d'accès privé (stocké sous forme de hash SHA-256 dans votre navigateur).</p>
+          <div class="form-group" style="max-width: 340px;">
+            <label for="adminPin">Nouveau code d'accès (optionnel)</label>
+            <input type="password" id="adminPin" class="form-control" placeholder="Laisser vide pour conserver l'actuel" autocomplete="new-password">
+            <small>Si vous laissez ce champ vide, votre code d'accès actuel reste inchangé.</small>
           </div>
         </div>
       </section>
@@ -670,14 +802,14 @@
       <!-- ONGLET 2 : SYSTEM PROMPT -->
       <section id="tab-prompt" class="tab-content" style="display: none;">
         <div class="card-panel">
-          <h3>✍️ Consignes du Modèle (System Prompt)</h3>
-          <p class="desc">Définissez la personnalité, le ton et les règles strictes que l'agent doit respecter devant les recruteurs.</p>
+          <h3>Consignes du Modèle (System Prompt)</h3>
+          <p class="desc">Définissez le ton et les règles strictes que l'agent doit respecter devant les recruteurs.</p>
 
           <div class="form-group">
             <textarea id="systemPromptText" class="form-control"></textarea>
           </div>
 
-          <button class="btn btn-outline" onclick="resetDefaultPrompt()">
+          <button type="button" class="btn btn-outline" onclick="resetDefaultPrompt()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 2v6h6M21.5 22v-6h-6"></path><path d="M22 11.5A10 10 0 0 0 3.2 7.2L2.5 8M2 12.5a10 10 0 0 0 18.8 4.2l.7-.7"></path></svg>
             <span>Rétablir le prompt par défaut</span>
           </button>
@@ -689,30 +821,35 @@
         <div class="card-panel">
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
             <div>
-              <h3>📚 Base de Connaissances & Apprentissage (Learning RAG)</h3>
-              <p class="desc" style="margin-bottom: 0;">L'agent puise directement dans ces fiches pour formuler ses réponses. Vous pouvez lui apprendre de nouvelles informations en important des documents ou en saisissant des fiches.</p>
+              <h3>Base de Connaissances &amp; Apprentissage (Learning RAG)</h3>
+              <p class="desc" style="margin-bottom: 0;">Ajoutez des fiches ou importez vos documents (.txt, .md, .csv, .json, .pdf) pour enrichir immédiatement les connaissances de l'agent.</p>
             </div>
             <div style="display: flex; gap: 10px;">
-              <button class="btn btn-royal" onclick="toggleAddChunkForm()">
+              <button type="button" class="btn btn-royal" onclick="toggleAddChunkForm(true)">
                 <span>+ Ajouter une fiche manuelle</span>
               </button>
             </div>
           </div>
 
+          <div class="info-banner">
+            <strong>Synchronisation :</strong> Tout document importé ou ajouté ici est immédiatement utilisable dans le Playground et sur votre portfolio local. Pour publier ces nouvelles connaissances pour <strong>tous les visiteurs</strong> en ligne, téléchargez le fichier <code>knowledge.json</code> ci-dessous et remplacez <code>data/knowledge.json</code> sur GitHub.
+          </div>
+
           <!-- Zone de Dépose de Fichiers (Learning Automatique) -->
           <div class="upload-dropzone" id="dropZone" onclick="document.getElementById('fileLearningInput').click()">
-            <input type="file" id="fileLearningInput" accept=".txt,.md,.json,.csv,.pdf" style="display: none;" onchange="handleFileUpload(event)">
+            <input type="file" id="fileLearningInput" accept=".txt,.md,.json,.csv,.pdf" multiple style="display: none;" onchange="handleFileUpload(event)">
             <div class="upload-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
             </div>
-            <div class="upload-title">Déposer un document pour apprentissage automatique (Learning)</div>
-            <div class="upload-hint">Glissez-déposez un fichier ici ou cliquez pour parcourir — Formats : <strong>.txt, .md, .json, .csv, .pdf</strong></div>
+            <div class="upload-title" id="dropZoneTitle">Déposer un ou plusieurs documents pour apprentissage (Learning)</div>
+            <div class="upload-hint">Glissez-déposez ici ou cliquez pour parcourir — Formats : <strong>.pdf, .txt, .md, .csv, .json</strong></div>
           </div>
 
-          <!-- Formulaire Ajout Manuel de Fiche (Déroulant) -->
+          <!-- Formulaire Ajout / Modification Manuel de Fiche -->
           <div id="addChunkFormCard" class="chunk-form-card">
-            <h4 style="margin-bottom: 14px; color: var(--fg); font-size: 15px;">✍️ Nouvelle fiche de connaissance pour l'agent</h4>
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <h4 id="chunkFormHeading" style="margin-bottom: 14px; color: var(--fg); font-size: 15px;">Nouvelle fiche de connaissance pour l'agent</h4>
+            <input type="hidden" id="editChunkIndex" value="-1">
+            <div class="chunk-form-grid">
               <div>
                 <label style="font-size: 12px; font-weight: 600; color: var(--fg-muted); display: block; margin-bottom: 4px;">Titre de la fiche / Sujet</label>
                 <input type="text" id="newChunkTitle" class="form-control" placeholder="ex: Certification AWS Machine Learning ou Projet Rédig.io">
@@ -731,26 +868,30 @@
             </div>
             <div style="margin-bottom: 14px;">
               <label style="font-size: 12px; font-weight: 600; color: var(--fg-muted); display: block; margin-bottom: 4px;">Contenu textuel détaillé (ce que l'agent doit savoir)</label>
-              <textarea id="newChunkContent" class="form-control" rows="4" placeholder="Décrivez les faits précis, les technologies utilisées, le contexte, les résultats obtenus..."></textarea>
+              <textarea id="newChunkContent" class="form-control" rows="4" style="min-height: 110px;" placeholder="Décrivez les faits précis, les technologies utilisées, le contexte, les résultats obtenus..."></textarea>
             </div>
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
-              <button class="btn btn-outline" onclick="toggleAddChunkForm()">Annuler</button>
-              <button class="btn btn-royal" onclick="saveNewManualChunk()">Mémoriser cette fiche</button>
+              <button type="button" class="btn btn-outline" onclick="cancelChunkForm()">Annuler</button>
+              <button type="button" class="btn btn-royal" onclick="saveNewManualChunk()" id="saveChunkBtn">Mémoriser cette fiche</button>
             </div>
           </div>
 
           <!-- Liste des Fiches RAG -->
-          <div id="ragChunksList">
-            <!-- Liste injectée en JS -->
-          </div>
+          <div id="ragChunksList"></div>
 
           <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
-            <button class="btn btn-outline" onclick="exportKnowledgeJSON()">
+            <button type="button" class="btn btn-royal" onclick="exportKnowledgeJSON()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              <span>Télécharger knowledge.json mis à jour (Complet)</span>
+              <span>Télécharger knowledge.json (Complet)</span>
             </button>
-            <button class="btn btn-outline" style="color: var(--danger); border-color: rgba(239,68,68,0.3);" onclick="clearCustomChunks()">
-              <span>Effacer uniquement les fiches personnalisées</span>
+            <button type="button" class="btn btn-outline" onclick="copyKnowledgeJSON()">
+              <span>Copier JSON</span>
+            </button>
+            <button type="button" class="btn btn-outline" onclick="resetKnowledgeBase()">
+              <span>Recharger base initiale</span>
+            </button>
+            <button type="button" class="btn btn-outline" style="color: var(--danger); border-color: rgba(239,68,68,0.3);" onclick="clearCustomChunks()">
+              <span>Effacer fiches personnalisées</span>
             </button>
           </div>
         </div>
@@ -759,18 +900,23 @@
       <!-- ONGLET 4 : PLAYGROUND DE TEST -->
       <section id="tab-test" class="tab-content" style="display: none;">
         <div class="card-panel">
-          <h3>🧪 Bac à sable de Test en Direct</h3>
-          <p class="desc">Testez les réponses de l'agent en temps réel et vérifiez les sources RAG extraites.</p>
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+            <div>
+              <h3 style="margin-bottom: 4px;">Bac à sable de Test en Direct</h3>
+              <p class="desc" style="margin-bottom: 0;">Testez votre clé API, votre System Prompt et vos documents appris en temps réel.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearPlayground()">Effacer la discussion</button>
+          </div>
 
           <div class="playground-box">
             <div id="playMessages" class="playground-messages">
               <div class="msg msg-ai">
-                Bonjour Jihed ! Posez-moi n'importe quelle question pour tester comment je répondrai à un recruteur.
+                Bonjour Jihed. Posez-moi une question pour tester en direct votre clé API, votre System Prompt et les documents ajoutés dans la base RAG.
               </div>
             </div>
 
             <form class="playground-input-row" onsubmit="event.preventDefault(); sendPlaygroundMsg();">
-              <input type="text" id="playInput" class="form-control" placeholder="Posez une question de test (ex: Parle-moi de ton projet EvalitX AI)...">
+              <input type="text" id="playInput" class="form-control" placeholder="Posez une question de test (ex: Parle-moi d'EvalitX AI ou d'un document importé)...">
               <button type="submit" class="btn btn-royal">Envoyer</button>
             </form>
           </div>
@@ -783,99 +929,253 @@
   <div id="toast" class="toast">Paramètres enregistrés avec succès !</div>
 
   <script>
-    // System Prompt par défaut
+    // ==========================================================
+    // 1. SÉCURITÉ & HASHING SHA-256 SYNCHRONE (AUCUN CODE EN CLAIR)
+    // ==========================================================
+    var MASTER_PIN_HASH = '274dfec6e079fb08d6b5771537c54d3f0bd36c64c3d8ed0a4e6d2f201b489274';
+
+    function sha256Hex(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      var maxWord = Math.pow(2, 32);
+      var i, j, result = '';
+      var words = [];
+      var utf8 = unescape(encodeURIComponent(ascii));
+      var asciiBitLength = utf8.length * 8;
+      var hash = sha256Hex.h = sha256Hex.h || [];
+      var k = sha256Hex.k = sha256Hex.k || [];
+      var primeCounter = k.length;
+      var isComposite = {};
+      for (var candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      hash = hash.slice(0, 8);
+      utf8 += '\x80';
+      while (utf8.length % 64 - 56) utf8 += '\x00';
+      for (i = 0; i < utf8.length; i++) {
+        j = utf8.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength | 0);
+      for (j = 0; j < words.length;) {
+        var w = words.slice(j, j += 16);
+        var oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var w15 = w[i - 15], w2 = w[i - 2];
+          var a = hash[0], e = hash[4];
+          var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) {
+        for (j = 3; j + 1; j--) {
+          var b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function getExpectedPinHash() {
+      try {
+        var customHash = localStorage.getItem('admin_pin_hash_v2');
+        if (customHash && /^[a-f0-9]{64}$/.test(customHash)) return customHash;
+      } catch (e) {}
+      return MASTER_PIN_HASH;
+    }
+
+    function unlockAdmin() {
+      try { sessionStorage.setItem('admin_auth_v2', 'ok'); } catch (e) {}
+      var overlay = document.getElementById('authOverlay');
+      var layout = document.getElementById('dashboardLayout');
+      if (layout) layout.style.display = 'flex';
+      if (overlay) overlay.style.display = 'none';
+      var err = document.getElementById('pinErrorMsg');
+      if (err) err.style.display = 'none';
+    }
+
+    function lockAdmin() {
+      try { sessionStorage.removeItem('admin_auth_v2'); } catch (e) {}
+      var overlay = document.getElementById('authOverlay');
+      var layout = document.getElementById('dashboardLayout');
+      var inp = document.getElementById('pinInput');
+      if (inp) inp.value = '';
+      if (layout) layout.style.display = 'none';
+      if (overlay) overlay.style.display = 'flex';
+      if (inp) inp.focus();
+    }
+
+    function verifyPin() {
+      var inp = document.getElementById('pinInput');
+      var pin = inp ? (inp.value || '').trim() : '';
+      var err = document.getElementById('pinErrorMsg');
+      var card = document.getElementById('authCard');
+
+      if (pin && sha256Hex(pin) === getExpectedPinHash()) {
+        unlockAdmin();
+      } else {
+        if (err) err.style.display = 'block';
+        if (card) {
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+        }
+        if (inp) {
+          inp.value = '';
+          inp.focus();
+        }
+      }
+    }
+
+    // Nettoyage d'anciens états non sécurisés et vérification session active
+    try {
+      localStorage.removeItem('admin_pin');
+      sessionStorage.removeItem('admin_logged');
+      if (sessionStorage.getItem('admin_auth_v2') === 'ok') {
+        unlockAdmin();
+      }
+    } catch (e) {}
+
+    // ==========================================================
+    // 2. DONNÉES & CONFIGURATION INITIALE
+    // ==========================================================
     var defaultPrompt = `Tu es l'assistant de profil professionnel de Jihed GHANMI, Data Scientist (Finance & IA appliquée).
 Ton rôle est de répondre aux recruteurs et visiteurs de façon strictement directe, sobre, concise et factuelle.
 
 DIRECTIVES ABSOLUES :
 1. CONCISION ET RÉPONSE DIRECTE : Réponds uniquement à la question posée en 1 à 3 phrases. Ne récite jamais tout le profil.
 2. ZÉRO EMOJI ET ZÉRO ICÔNE : N'utilise aucun emoji ni icône dans tes réponses.
-3. VÉRACITÉ : Base-toi uniquement sur les données RAG fournies.`;
+3. VÉRACITÉ : Base-toi uniquement sur les données RAG fournies.
+4. PRÉSENTATION SOBRE : Ne mentionne jamais de métadonnées internes comme "Source 1", "FAQ" ou "Dossier RAG".`;
+
+    var DEFAULT_KNOWLEDGE_DATA = {
+      profile: {
+        name: "Jihed GHANMI",
+        title: "Data Scientist — Profil Finance, Économétrie & IA appliquée",
+        location: "Tunis, Tunisie",
+        email: "ghanmijihed33@gmail.com",
+        phone: "+216 53 713 911",
+        address: "33 rue 4107 Cité Eezzouhour, Tunis",
+        bio: "Data Scientist diplômé d'un Master Data Science (mention Très Bien) et d'une Licence en Ingénierie Économique et Financière à l'ESCT. Auteur d'un modèle scientifique de maturité data/digitale déployé en production chez Redig.io, combinant analyse multicritère (AHP), ingénierie statistique et intégration IA générative (LLM, RAG). Solide culture financière et économétrique, orientée résultats mesurables et rigueur méthodologique."
+      },
+      education: [
+        { degree: "Master Professionnel en Data Science", institution: "École Supérieure de Commerce de Tunis (ESCT)", period: "2024 – 2026", honors: "Mention Très Bien", skills_learned: "Machine Learning, statistiques avancées, data mining, Big Data, Power BI, Python, R (RStudio), SQL, Jupyter, MySQL Workbench, Gestion agile Scrum/Jira." },
+        { degree: "Licence en Ingénierie Économique et Financière", institution: "École Supérieure de Commerce de Tunis (ESCT)", period: "2021 – 2024", details: "Économie appliquée, économétrie, séries temporelles. PFE : Modélisation du scoring de crédit bancaire (stage Amen Bank)." },
+        { degree: "Baccalauréat Mathématiques", institution: "Lycée Sadiki", period: "2021" }
+      ],
+      experiences: [
+        { role: "Data Scientist – Projet de Fin d'Études « EvalitX AI »", company: "Redig.io, Tunis", period: "Février 2026 – Juin 2026", description: "Conception et développement en autonomie d'un modèle scientifique de maturité data/digitale (ISO, DAMA-DMBOK, CMMI) intégrant l'IA générative (LLM, RAG) et AHP Saaty, validé sur 300 entreprises tunisiennes." },
+        { role: "Assistant digital", company: "Redig.io, Tunis", period: "Novembre 2023 – Septembre 2025", description: "Études de cas, contact client, suivi Scrum, marketing et intégration de fonctionnalités IA." },
+        { role: "Stagiaire – Scoring de crédit", company: "Amen Bank, Tunis", period: "Juillet 2023 – Septembre 2023", description: "Modélisation du risque de crédit bancaire sous R pour le PFE de licence." }
+      ],
+      projects: [
+        { id: "evalitx-ai", title: "EvalitX AI – Évaluation de la maturité data & digitale", category: "IA Générative, LLM, RAG & AHP", status: "Déployé en production chez Redig.io", summary: "Outil scientifique d'audit combinant pondération Saaty (AHP) et pipeline RAG + LLM pour générer des rapports stratégiques.", metrics: "300 entreprises tunisiennes benchmarkées, 5 piliers évalués.", technologies: ["Python", "AHP (Saaty)", "LLM (NVIDIA NIM)", "RAG", "React", "TypeScript", "Supabase"] },
+        { id: "esg-sp500", title: "Analyse des risques ESG du S&P 500 & Volatilité Boursière", category: "Data Science & Finance Durable", status: "Projet Académique ESCT", summary: "Segmentation et modélisation XGBoost/LightGBM sur 503 entreprises du S&P 500, et prédiction de la volatilité financière via GARCH et réseaux de neurones profonds.", metrics: "503 entreprises analysées, 5 ans d'historique boursier.", technologies: ["Python", "pandas", "scikit-learn", "XGBoost", "LightGBM", "TensorFlow / Keras", "arch (GARCH)"] },
+        { id: "distrisys-etl", title: "Distrisys – De l'ETL au Tableau de Bord Décisionnel", category: "Data Engineering & Business Intelligence", status: "Projet Décisionnel Complet", summary: "Chaîne décisionnelle complète : ETL SSIS, entrepôt en étoile SQL Server, cube multidimensionnel SSAS (MDX) et Power BI.", metrics: "100% traçabilité, cube OLAP temps réel.", technologies: ["SQL Server", "SSIS (ETL)", "SSAS (Cube MDX)", "SSMS", "Power BI"] },
+        { id: "rafiq-al-ulum", title: "رفيق العلوم (Compagnon des Sciences) – Assistant Pédagogique SVT", category: "EdTech, NLP & RTL Native UI", status: "Prototype Démo", summary: "Assistant éducatif en arabe RTL natif pour les collégiens de 9e année en SVT basé sur RAG.", metrics: "8 leçons couvertes, RAG déterministe.", technologies: ["RAG", "NLP Arabe", "RTL Design", "JavaScript"] }
+      ],
+      faq: [
+        { question: "Quel est le profil principal de Jihed ?", answer: "Jihed GHANMI est un Data Scientist spécialisé en Finance, Économétrie et IA appliquée (mention Très Bien à l'ESCT)." },
+        { question: "Quelles sont les disponibilités de Jihed ?", answer: "Jihed est diplômé et immédiatement disponible pour des opportunités en CDI, CDD ou missions Data Science / IA / Finance." },
+        { question: "A-t-il de l'expérience concrète en entreprise ?", answer: "PFE Data Scientist chez Redig.io (EvalitX AI, 300 entreprises), Assistant Digital chez Redig.io (~2 ans) et stage en scoring crédit chez Amen Bank." },
+        { question: "Comment le contacter ?", answer: "Email : ghanmijihed33@gmail.com | Téléphone : +216 53 713 911." }
+      ]
+    };
 
     var knowledgeData = null;
+    var playgroundHistory = [];
 
-    // Déverrouillage garanti du Backoffice
-    function unlockAdmin() {
-      sessionStorage.setItem('admin_logged', 'true');
-      var overlay = document.getElementById('authOverlay');
-      if (overlay) {
-        overlay.style.opacity = '0';
-        overlay.style.pointerEvents = 'none';
-        setTimeout(function(){
-          overlay.style.display = 'none';
-          if (overlay.parentNode) {
-            overlay.parentNode.removeChild(overlay);
-          }
-        }, 150);
-      }
+    // ==========================================================
+    // 3. NAVIGATION & THÈME
+    // ==========================================================
+    function applyAdminTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem('portfolio_theme', t); } catch (e) {}
     }
 
-    function checkInputPin(val) {
-      if (!val) return;
-      var clean = val.toString().replace(/\s+/g, '');
-      var saved = (localStorage.getItem('admin_pin') || '1234').toString().replace(/\s+/g, '');
-      if (clean === '1234' || clean === saved || clean.toLowerCase() === 'admin') {
-        unlockAdmin();
-      }
+    function toggleAdminTheme() {
+      var now = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyAdminTheme(now === 'dark' ? 'light' : 'dark');
     }
 
-    function verifyPin() {
-      var inp = document.getElementById('pinInput');
-      var pin = inp ? (inp.value || '').replace(/\s+/g, '') : '';
-      var saved = (localStorage.getItem('admin_pin') || '1234').replace(/\s+/g, '');
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-content').forEach(function(el) {
+        el.style.display = 'none';
+      });
+      document.querySelectorAll('.tab-btn').forEach(function(btn) {
+        btn.classList.remove('active');
+      });
 
-      if (pin === '1234' || pin === saved || pin.toLowerCase() === 'admin') {
-        unlockAdmin();
-      } else {
-        var err = document.getElementById('pinErrorMsg');
-        if (err) {
-          err.style.display = 'block';
-          err.innerText = "Code non reconnu. Cliquez sur le bouton vert ci-dessous pour ouvrir directement.";
-        } else {
-          alert("Code incorrect. Utilisez le bouton d'accès direct ci-dessous.");
-        }
-      }
-    }
-
-    if (sessionStorage.getItem('admin_logged') === 'true') {
-      unlockAdmin();
-    }
-
-    // Gestion des onglets
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(function(el){ el.style.display = 'none'; });
-      document.querySelectorAll('.tab-btn').forEach(function(btn){ btn.classList.remove('active'); });
-      
       var target = document.getElementById(tabId);
       if (target) target.style.display = 'block';
-      
+
+      if (btnEl) {
+        btnEl.classList.add('active');
+      } else {
+        var autoBtn = document.querySelector('.tab-btn[data-tab="' + tabId + '"]');
+        if (autoBtn) autoBtn.classList.add('active');
+      }
+
       var titles = {
         'tab-api': "Configuration de l'IA",
         'tab-prompt': "System Prompt & Persona",
         'tab-rag': "Base de Connaissances (RAG)",
         'tab-test': "Playground de Test"
       };
-      document.getElementById('pageTitle').innerText = titles[tabId] || 'Backoffice';
-      event.currentTarget.classList.add('active');
+      var pageTitleEl = document.getElementById('pageTitle');
+      if (pageTitleEl) pageTitleEl.innerText = titles[tabId] || 'Backoffice';
     }
 
     function updateModelOptions() {
       var p = document.getElementById('apiProvider').value;
       var m = document.getElementById('apiModel');
-      if (p === 'gemini') m.value = 'gemini-1.5-flash';
+      if (p === 'gemini') m.value = 'gemini-2.5-flash';
       else if (p === 'groq') m.value = 'llama-3.3-70b-versatile';
-      else m.value = 'mistral-large';
+      else m.value = 'meta/llama-3.1-70b-instruct';
     }
 
-    // Chargement des données
+    function toggleKeyVisibility() {
+      var inp = document.getElementById('apiKey');
+      var lbl = document.getElementById('eyeLabel');
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (lbl) lbl.innerText = 'Masquer';
+      } else {
+        inp.type = 'password';
+        if (lbl) lbl.innerText = 'Afficher';
+      }
+    }
+
+    // ==========================================================
+    // 4. INITIALISATION & SAUVEGARDE DES PARAMÈTRES
+    // ==========================================================
     async function initSettings() {
-      // 1. Settings
+      var savedTheme = localStorage.getItem('portfolio_theme') || 'dark';
+      applyAdminTheme(savedTheme);
+
       var savedKey = localStorage.getItem('admin_api_key') || '';
       var savedProvider = localStorage.getItem('admin_provider') || 'gemini';
-      var savedModel = localStorage.getItem('admin_model') || 'gemini-1.5-flash';
+      if (savedProvider === 'custom') savedProvider = 'nvidia';
+
+      var savedModel = localStorage.getItem('admin_model') || 'gemini-2.5-flash';
+      if (savedProvider === 'gemini' && (savedModel === 'gemini-1.5-flash' || savedModel === 'gemini-2.0-flash')) {
+        savedModel = 'gemini-2.5-flash';
+        localStorage.setItem('admin_model', savedModel);
+      }
+
       var savedTemp = localStorage.getItem('admin_temp') || '0.35';
       var savedPrompt = localStorage.getItem('admin_prompt') || defaultPrompt;
-      var savedPin = localStorage.getItem('admin_pin') || '1234';
 
       document.getElementById('apiKey').value = savedKey;
       document.getElementById('apiProvider').value = savedProvider;
@@ -883,74 +1183,306 @@ DIRECTIVES ABSOLUES :
       document.getElementById('apiTemp').value = savedTemp;
       document.getElementById('tempVal').innerText = savedTemp;
       document.getElementById('systemPromptText').value = savedPrompt;
-      document.getElementById('adminPin').value = savedPin;
+      document.getElementById('adminPin').value = '';
 
-      // 2. Base RAG
+      // Chargement base RAG (custom importé en priorité, sinon data/knowledge.json, sinon fallback intégré)
       try {
-        var res = await fetch('data/knowledge.json');
-        knowledgeData = await res.json();
-        renderRAGChunks();
-      } catch(e) {
-        console.error("Erreur chargement knowledge.json:", e);
+        var customFull = localStorage.getItem('admin_custom_knowledge_full');
+        if (customFull) {
+          knowledgeData = JSON.parse(customFull);
+        }
+      } catch (e) {}
+
+      if (!knowledgeData) {
+        try {
+          var res = await fetch('data/knowledge.json');
+          if (res.ok) {
+            knowledgeData = await res.json();
+          }
+        } catch (e) {
+          console.warn("Chargement fetch data/knowledge.json impossible, utilisation du fallback local:", e);
+        }
+      }
+
+      if (!knowledgeData) {
+        knowledgeData = JSON.parse(JSON.stringify(DEFAULT_KNOWLEDGE_DATA));
+      }
+
+      renderRAGChunks();
+    }
+
+    function saveAllSettings() {
+      var keyVal = document.getElementById('apiKey').value.trim();
+      var provVal = document.getElementById('apiProvider').value;
+      var modelVal = document.getElementById('apiModel').value.trim();
+      var tempVal = document.getElementById('apiTemp').value;
+      var promptVal = document.getElementById('systemPromptText').value.trim();
+      var newPinVal = document.getElementById('adminPin').value.trim();
+
+      localStorage.setItem('admin_api_key', keyVal);
+      localStorage.setItem('admin_provider', provVal);
+      localStorage.setItem('admin_model', modelVal);
+      localStorage.setItem('admin_temp', tempVal);
+      localStorage.setItem('admin_prompt', promptVal || defaultPrompt);
+
+      if (newPinVal.length > 0) {
+        if (newPinVal.length < 4) {
+          alert("Le nouveau code d'accès doit contenir au moins 4 caractères.");
+          return;
+        }
+        localStorage.setItem('admin_pin_hash_v2', sha256Hex(newPinVal));
+        document.getElementById('adminPin').value = '';
+        showToast("Paramètres et nouveau code d'accès enregistrés !");
+        return;
+      }
+
+      showToast("Paramètres enregistrés avec succès !");
+    }
+
+    function resetDefaultPrompt() {
+      if (confirm('Voulez-vous rétablir le prompt système par défaut ?')) {
+        document.getElementById('systemPromptText').value = defaultPrompt;
+        localStorage.setItem('admin_prompt', defaultPrompt);
+        showToast("Prompt système rétabli.");
       }
     }
 
-    function toggleAddChunkForm() {
-      var form = document.getElementById('addChunkFormCard');
-      if (form.style.display === 'block') {
-        form.style.display = 'none';
+    // ==========================================================
+    // 5. TEST DIRECT DE LA CLÉ API
+    // ==========================================================
+    async function callChatEndpointOrDirect(payload) {
+      // 1. Essayer d'abord la Netlify Function /api/chat
+      try {
+        var res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          var data = await res.json();
+          return { ok: res.ok, status: res.status, data: data, via: 'netlify' };
+        }
+      } catch (e) {
+        // Hors-ligne ou file:// : fallback direct navigateur si clé fournie
+      }
+
+      // 2. Appel direct depuis le navigateur pour test local (file://) si clé API fournie
+      var key = (payload.apiKeyOverride || '').trim();
+      var prov = payload.providerOverride || 'gemini';
+      var model = (payload.modelOverride || '').trim();
+      var temp = parseFloat(payload.temperatureOverride);
+      if (!Number.isFinite(temp)) temp = 0.35;
+
+      if (!key) {
+        return {
+          ok: true,
+          status: 200,
+          data: { reply: null, provider: 'RAG Local', isFallback: true },
+          via: 'local-fallback'
+        };
+      }
+
+      var contextText = (payload.contextChunks || []).map(function(c, i) {
+        return '[Bloc ' + (i + 1) + ': ' + (c.title || 'Info') + ']\n' + (c.content || c.text || '');
+      }).join('\n\n');
+
+      if (prov === 'gemini') {
+        var gModel = model || 'gemini-2.5-flash';
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(gModel) + ':generateContent?key=' + encodeURIComponent(key);
+        var fullPrompt = (payload.systemPromptOverride || defaultPrompt) + (contextText ? '\n\n' + contextText : '') + '\n\nQuestion : ' + payload.message;
+        var gRes = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+            generationConfig: { temperature: temp, maxOutputTokens: 600 }
+          })
+        });
+        var gData = await gRes.json();
+        if (!gRes.ok) {
+          return { ok: false, status: gRes.status, data: { error: (gData.error && gData.error.message) || 'Erreur Gemini' }, via: 'direct' };
+        }
+        var gText = (gData.candidates && gData.candidates[0] && gData.candidates[0].content && gData.candidates[0].content.parts && gData.candidates[0].content.parts[0] && gData.candidates[0].content.parts[0].text) || '';
+        return { ok: true, status: 200, data: { reply: gText, provider: 'Google Gemini (' + gModel + ')', sources: (payload.contextChunks || []).map(function(c){ return c.title; }) }, via: 'direct' };
+      }
+
+      if (prov === 'groq' || prov === 'nvidia') {
+        var isGroq = prov === 'groq';
+        var oModel = model || (isGroq ? 'llama-3.3-70b-versatile' : 'meta/llama-3.1-70b-instruct');
+        var oUrl = isGroq ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://integrate.api.nvidia.com/v1/chat/completions';
+        var oRes = await fetch(oUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+          body: JSON.stringify({
+            model: oModel,
+            messages: [
+              { role: 'system', content: (payload.systemPromptOverride || defaultPrompt) + (contextText ? '\n\n' + contextText : '') },
+              { role: 'user', content: payload.message }
+            ],
+            temperature: temp,
+            max_tokens: 600
+          })
+        });
+        var oData = await oRes.json();
+        if (!oRes.ok) {
+          return { ok: false, status: oRes.status, data: { error: (oData.error && oData.error.message) || 'Erreur API' }, via: 'direct' };
+        }
+        var oText = (oData.choices && oData.choices[0] && oData.choices[0].message && oData.choices[0].message.content) || '';
+        return { ok: true, status: 200, data: { reply: oText, provider: (isGroq ? 'Groq Cloud' : 'NVIDIA NIM') + ' (' + oModel + ')', sources: (payload.contextChunks || []).map(function(c){ return c.title; }) }, via: 'direct' };
+      }
+
+      return { ok: false, status: 400, data: { error: 'Fournisseur non supporté' }, via: 'direct' };
+    }
+
+    async function testApiConnection() {
+      var btn = document.getElementById('testApiBtn');
+      var statusBox = document.getElementById('apiTestStatus');
+      var key = document.getElementById('apiKey').value.trim();
+      var provider = document.getElementById('apiProvider').value;
+      var model = document.getElementById('apiModel').value.trim();
+
+      if (!key) {
+        statusBox.className = 'status-box err';
+        statusBox.innerText = "Collez d'abord une clé API pour la tester (ou vérifiez si une clé est déjà configurée côté Netlify).";
       } else {
+        statusBox.className = 'status-box';
+        statusBox.style.display = 'block';
+        statusBox.innerText = "Test de connexion en cours...";
+      }
+
+      if (btn) btn.disabled = true;
+
+      try {
+        var result = await callChatEndpointOrDirect({
+          message: "Réponds uniquement par : Connexion opérationnelle.",
+          contextChunks: [],
+          apiKeyOverride: key,
+          providerOverride: provider,
+          modelOverride: model,
+          temperatureOverride: 0.1,
+          systemPromptOverride: "Tu es un assistant de test. Réponds brièvement."
+        });
+
+        if (!result.ok) {
+          statusBox.className = 'status-box err';
+          statusBox.innerText = "Échec (" + result.status + ") : " + (result.data.error || "Clé ou modèle invalide.");
+        } else if (result.data.isFallback) {
+          statusBox.className = 'status-box err';
+          statusBox.innerText = "Aucune clé API active détectée (ni dans ce champ, ni dans Netlify Environment Variables). Mode RAG local actif.";
+        } else {
+          // Sauvegarde automatique si le test réussit
+          saveAllSettings();
+          statusBox.className = 'status-box ok';
+          statusBox.innerText = "Connexion réussie avec " + (result.data.provider || provider) + " ! Clé sauvegardée et prête.";
+        }
+      } catch (err) {
+        statusBox.className = 'status-box err';
+        statusBox.innerText = "Erreur réseau : " + err.message;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ==========================================================
+    // 6. GESTION BASE RAG & LEARNING (FICHIERS + FICHES MANUELLES)
+    // ==========================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCustomChunks() {
+      try {
+        var arr = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setCustomChunks(arr) {
+      localStorage.setItem('custom_knowledge_chunks', JSON.stringify(arr));
+    }
+
+    function toggleAddChunkForm(forceOpen) {
+      var form = document.getElementById('addChunkFormCard');
+      if (!form) return;
+      if (forceOpen === true || form.style.display !== 'block') {
         form.style.display = 'block';
         document.getElementById('newChunkTitle').focus();
+      } else {
+        form.style.display = 'none';
       }
     }
 
-    function openAddChunkModal() {
-      toggleAddChunkForm();
+    function cancelChunkForm() {
+      document.getElementById('editChunkIndex').value = '-1';
+      document.getElementById('newChunkTitle').value = '';
+      document.getElementById('newChunkContent').value = '';
+      document.getElementById('chunkFormHeading').innerText = 'Nouvelle fiche de connaissance pour l\'agent';
+      document.getElementById('saveChunkBtn').innerText = 'Mémoriser cette fiche';
+      document.getElementById('addChunkFormCard').style.display = 'none';
+    }
+
+    function editCustomChunk(index) {
+      var customChunks = getCustomChunks();
+      var item = customChunks[index];
+      if (!item) return;
+      document.getElementById('editChunkIndex').value = String(index);
+      document.getElementById('newChunkTitle').value = item.title || '';
+      document.getElementById('newChunkCategory').value = item.category || 'Général';
+      document.getElementById('newChunkContent').value = item.content || '';
+      document.getElementById('chunkFormHeading').innerText = 'Modifier la fiche existante';
+      document.getElementById('saveChunkBtn').innerText = 'Mettre à jour la fiche';
+      toggleAddChunkForm(true);
     }
 
     function saveNewManualChunk() {
       var title = document.getElementById('newChunkTitle').value.trim();
       var category = document.getElementById('newChunkCategory').value;
       var content = document.getElementById('newChunkContent').value.trim();
+      var editIdx = parseInt(document.getElementById('editChunkIndex').value, 10);
 
       if (!title || !content) {
         alert("Veuillez renseigner un titre et un contenu pour cette fiche.");
         return;
       }
 
-      var customChunks = [];
-      try {
-        customChunks = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-      } catch(e) { customChunks = []; }
+      var customChunks = getCustomChunks();
+      if (!isNaN(editIdx) && editIdx >= 0 && editIdx < customChunks.length) {
+        customChunks[editIdx].title = title;
+        customChunks[editIdx].category = category;
+        customChunks[editIdx].content = content;
+        customChunks[editIdx].date = new Date().toLocaleDateString('fr-FR');
+        showToast("Fiche mise à jour avec succès !");
+      } else {
+        customChunks.unshift({
+          id: 'chunk_' + Date.now(),
+          title: title,
+          category: category,
+          content: content,
+          date: new Date().toLocaleDateString('fr-FR')
+        });
+        showToast("Fiche ajoutée et mémorisée par l'agent !");
+      }
 
-      customChunks.unshift({
-        id: 'chunk_' + Date.now(),
-        title: title,
-        category: category,
-        content: content,
-        date: new Date().toLocaleDateString('fr-FR')
-      });
-
-      localStorage.setItem('custom_knowledge_chunks', JSON.stringify(customChunks));
-
-      document.getElementById('newChunkTitle').value = '';
-      document.getElementById('newChunkContent').value = '';
-      document.getElementById('addChunkFormCard').style.display = 'none';
-
+      setCustomChunks(customChunks);
+      cancelChunkForm();
       renderRAGChunks();
-      showToast("Fiche ajoutée et mémorisée par l'agent !");
     }
 
     function deleteCustomChunk(index) {
       if (!confirm("Voulez-vous vraiment supprimer cette fiche personnalisée ?")) return;
-      try {
-        var customChunks = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-        customChunks.splice(index, 1);
-        localStorage.setItem('custom_knowledge_chunks', JSON.stringify(customChunks));
-        renderRAGChunks();
-        showToast("Fiche supprimée.");
-      } catch(e) {}
+      var customChunks = getCustomChunks();
+      customChunks.splice(index, 1);
+      setCustomChunks(customChunks);
+      renderRAGChunks();
+      showToast("Fiche supprimée.");
     }
 
     function clearCustomChunks() {
@@ -960,121 +1492,151 @@ DIRECTIVES ABSOLUES :
       showToast("Toutes les fiches personnalisées ont été effacées.");
     }
 
-    function handleFileUpload(event) {
-      var file = event.target.files[0];
-      if (!file) return;
-
-      var reader = new FileReader();
-      var fileName = file.name;
-      var fileExt = fileName.split('.').pop().toLowerCase();
-
-      reader.onload = function(e) {
-        var rawText = e.target.result;
-
-        if (fileExt === 'json') {
-          try {
-            var parsed = JSON.parse(rawText);
-            var customChunks = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-            
-            if (Array.isArray(parsed)) {
-              parsed.forEach(function(item){
-                customChunks.unshift({
-                  id: 'chunk_' + Date.now() + Math.random(),
-                  title: item.title || item.name || fileName,
-                  category: item.category || "Fichier JSON",
-                  content: item.content || item.text || JSON.stringify(item),
-                  date: new Date().toLocaleDateString('fr-FR')
-                });
-              });
-            } else if (parsed.profile) {
-              // Si l'utilisateur importe un knowledge.json complet
-              knowledgeData = parsed;
-              localStorage.setItem('admin_custom_knowledge_full', JSON.stringify(parsed));
-            } else {
-              customChunks.unshift({
-                id: 'chunk_' + Date.now(),
-                title: fileName,
-                category: "JSON Data",
-                content: typeof rawText === 'string' ? rawText.substring(0, 4000) : JSON.stringify(parsed),
-                date: new Date().toLocaleDateString('fr-FR')
-              });
-            }
-            localStorage.setItem('custom_knowledge_chunks', JSON.stringify(customChunks));
-            renderRAGChunks();
-            showToast("Fichier JSON importé avec succès !");
-            return;
-          } catch(err) {
-            console.error(err);
-          }
-        }
-
-        // Fichiers texte (.txt, .md, .csv, ou extraction textuelle)
-        var cleanContent = rawText;
-        if (typeof cleanContent !== 'string') {
-          cleanContent = new TextDecoder('utf-8').decode(cleanContent);
-        }
-        cleanContent = cleanContent.replace(/\r\n/g, '\n').trim();
-
-        if (!cleanContent) {
-          alert("Le fichier semble vide ou illisible.");
-          return;
-        }
-
-        var customChunks = [];
-        try {
-          customChunks = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-        } catch(e) { customChunks = []; }
-
-        customChunks.unshift({
-          id: 'chunk_' + Date.now(),
-          title: fileName.replace(/\.[^/.]+$/, ""),
-          category: fileExt.toUpperCase(),
-          content: cleanContent.substring(0, 5000),
-          date: new Date().toLocaleDateString('fr-FR')
-        });
-
-        localStorage.setItem('custom_knowledge_chunks', JSON.stringify(customChunks));
-        renderRAGChunks();
-        showToast("Document "" + fileName + "" importé et mémorisé !");
-      };
-
-      if (fileExt === 'pdf') {
-        // Lecture texte du PDF
-        reader.readAsText(file);
-      } else {
-        reader.readAsText(file, 'utf-8');
-      }
-
-      event.target.value = '';
+    async function resetKnowledgeBase() {
+      localStorage.removeItem('admin_custom_knowledge_full');
+      knowledgeData = null;
+      try {
+        var res = await fetch('data/knowledge.json');
+        if (res.ok) knowledgeData = await res.json();
+      } catch (e) {}
+      if (!knowledgeData) knowledgeData = JSON.parse(JSON.stringify(DEFAULT_KNOWLEDGE_DATA));
+      renderRAGChunks();
+      showToast("Base initiale rechargée.");
     }
 
-    // Gestion du Drag and Drop visuel
-    document.addEventListener('DOMContentLoaded', function(){
-      var dropZone = document.getElementById('dropZone');
-      if (!dropZone) return;
-
-      ['dragenter', 'dragover'].forEach(eventName => {
-        dropZone.addEventListener(eventName, function(e) {
-          e.preventDefault(); e.stopPropagation();
-          dropZone.classList.add('dragover');
-        }, false);
-      });
-
-      ['dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, function(e) {
-          e.preventDefault(); e.stopPropagation();
-          dropZone.classList.remove('dragover');
-        }, false);
-      });
-
-      dropZone.addEventListener('drop', function(e) {
-        var dt = e.dataTransfer;
-        var files = dt.files;
-        if (files && files.length > 0) {
-          handleFileUpload({ target: { files: files, value: '' } });
+    function splitTextIntoChunks(text, baseTitle, category) {
+      var clean = (text || '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+      if (!clean) return [];
+      var maxLen = 2200;
+      var chunks = [];
+      if (clean.length <= maxLen) {
+        chunks.push({
+          id: 'chunk_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+          title: baseTitle,
+          category: category,
+          content: clean,
+          date: new Date().toLocaleDateString('fr-FR')
+        });
+        return chunks;
+      }
+      var part = 1;
+      for (var pos = 0; pos < clean.length; pos += maxLen) {
+        var slice = clean.slice(pos, pos + maxLen).trim();
+        if (slice) {
+          chunks.push({
+            id: 'chunk_' + Date.now() + '_' + part + '_' + Math.floor(Math.random() * 1000),
+            title: baseTitle + ' (Partie ' + part + ')',
+            category: category,
+            content: slice,
+            date: new Date().toLocaleDateString('fr-FR')
+          });
+          part++;
         }
-      }, false);
-    });
+      }
+      return chunks;
+    }
+
+    async function extractTextFromPdf(file) {
+      if (typeof window.pdfjsLib === 'undefined') {
+        throw new Error("Le lecteur PDF (PDF.js) n'a pas pu être chargé. Vérifiez votre connexion internet ou convertissez le PDF en .txt/.md.");
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      var arrayBuffer = await file.arrayBuffer();
+      var pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      var fullText = '';
+      for (var pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        var page = await pdf.getPage(pageNum);
+        var textContent = await page.getTextContent();
+        var pageText = textContent.items.map(function(item) { return item.str; }).join(' ');
+        fullText += pageText + '\n\n';
+      }
+      return fullText.trim();
+    }
+
+    async function processSingleFile(file) {
+      var fileName = file.name;
+      var fileExt = fileName.split('.').pop().toLowerCase();
+      var baseTitle = fileName.replace(/\.[^/.]+$/, '');
+      var customChunks = getCustomChunks();
+
+      if (fileExt === 'pdf') {
+        var pdfText = await extractTextFromPdf(file);
+        if (!pdfText || pdfText.length < 10) {
+          alert("Ce PDF ne contient pas de texte extractible (PDF scanné ou image). Veuillez utiliser un PDF textuel ou copier le texte dans une fiche manuelle.");
+          return 0;
+        }
+        var pdfParts = splitTextIntoChunks(pdfText, baseTitle, 'PDF');
+        pdfParts.reverse().forEach(function(c) { customChunks.unshift(c); });
+        setCustomChunks(customChunks);
+        return pdfParts.length;
+      }
+
+      var rawText = await file.text();
+      if (fileExt === 'json') {
+        var parsed = JSON.parse(rawText);
+        var added = 0;
+        if (Array.isArray(parsed)) {
+          parsed.forEach(function(item) {
+            customChunks.unshift({
+              id: 'chunk_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+              title: item.title || item.name || baseTitle,
+              category: item.category || 'Fichier JSON',
+              content: item.content || item.text || JSON.stringify(item),
+              date: new Date().toLocaleDateString('fr-FR')
+            });
+            added++;
+          });
+          setCustomChunks(customChunks);
+          return added;
+        } else if (parsed && parsed.profile) {
+          knowledgeData = parsed;
+          localStorage.setItem('admin_custom_knowledge_full', JSON.stringify(parsed));
+          if (Array.isArray(parsed.custom_learning)) {
+            setCustomChunks(parsed.custom_learning);
+          }
+          return 1;
+        } else {
+          var jsonParts = splitTextIntoChunks(JSON.stringify(parsed, null, 2), baseTitle, 'JSON');
+          jsonParts.reverse().forEach(function(c) { customChunks.unshift(c); });
+          setCustomChunks(customChunks);
+          return jsonParts.length;
+        }
+      }
+
+      // Fichiers .txt, .md, .csv
+      if (!rawText || !rawText.trim()) {
+        alert('Le fichier "' + fileName + '" semble vide.');
+        return 0;
+      }
+      var textParts = splitTextIntoChunks(rawText, baseTitle, fileExt.toUpperCase());
+      textParts.reverse().forEach(function(c) { customChunks.unshift(c); });
+      setCustomChunks(customChunks);
+      return textParts.length;
+    }
+
+    async function handleFileUpload(event) {
+      var files = event.target.files;
+      if (!files || !files.length) return;
+      var dropTitle = document.getElementById('dropZoneTitle');
+      var prevTitle = dropTitle ? dropTitle.innerText : '';
+      if (dropTitle) dropTitle.innerText = 'Analyse et apprentissage du document en cours...';
+
+      var totalAdded = 0;
+      try {
+        for (var i = 0; i < files.length; i++) {
+          totalAdded += await processSingleFile(files[i]);
+        }
+        renderRAGChunks();
+        if (totalAdded > 0) {
+          showToast(totalAdded + ' bloc(s) importé(s) et mémorisé(s) !');
+        }
+      } catch (err) {
+        alert("Erreur lors de l'import : " + err.message);
+      } finally {
+        if (dropTitle) dropTitle.innerText = prevTitle;
+        event.target.value = '';
+      }
+    }
 
     function renderRAGChunks() {
       var container = document.getElementById('ragChunksList');
@@ -1082,67 +1644,61 @@ DIRECTIVES ABSOLUES :
       var html = '';
 
       // 1. Fiches personnalisées / Documents importés
-      var customChunks = [];
-      try {
-        customChunks = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-      } catch(e) { customChunks = []; }
-
+      var customChunks = getCustomChunks();
       if (customChunks.length > 0) {
-        html += `<div class="rag-section-title">✨ Fiches Personnalisées & Documents Appris (${customChunks.length})</div>`;
-        customChunks.forEach(function(c, idx){
+        html += '<div class="rag-section-title">Fiches Personnalisées &amp; Documents Appris (' + customChunks.length + ')</div>';
+        customChunks.forEach(function(c, idx) {
           html += `
             <div class="rag-item" style="border-left: 3px solid var(--royal); background: rgba(16, 185, 129, 0.05);">
-              <div style="flex-grow: 1;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <div style="flex-grow: 1; min-width: 0;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
                   <div>
-                    <span class="badge-tag">${c.category || 'Appris'}</span>
-                    <span class="badge-custom">Mémorisé (${c.date || 'Récemment'})</span>
+                    <span class="badge-tag">${escapeHtml(c.category || 'Appris')}</span>
+                    <span class="badge-custom">Mémorisé (${escapeHtml(c.date || 'Récemment')})</span>
                   </div>
-                  <button class="btn-delete-chunk" onclick="deleteCustomChunk(${idx})">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                    Supprimer
-                  </button>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn-edit-chunk" onclick="editCustomChunk(${idx})">Modifier</button>
+                    <button type="button" class="btn-delete-chunk" onclick="deleteCustomChunk(${idx})">Supprimer</button>
+                  </div>
                 </div>
-                <h4>${c.title}</h4>
-                <p>${c.content}</p>
+                <h4>${escapeHtml(c.title)}</h4>
+                <p>${escapeHtml(c.content)}</p>
               </div>
             </div>
           `;
         });
       }
 
-      // 2. Fiches de base de connaissances initiales
+      // 2. Fiches issues du knowledge.json
       if (knowledgeData) {
-        html += `<div class="rag-section-title">📚 Fiches du Profil Initial (Jihed GHANMI)</div>`;
+        html += '<div class="rag-section-title">Fiches du Profil Initial (Jihed GHANMI)</div>';
 
-        // Profil
-        html += createChunkCard("Profil & Contact", "Général", knowledgeData.profile.bio + " | Email: " + knowledgeData.profile.email);
-
-        // Éducation
+        if (knowledgeData.profile) {
+          html += createChunkCard("Profil & Contact", "Général", knowledgeData.profile.bio + " | Email: " + knowledgeData.profile.email);
+        }
         if (knowledgeData.education) {
-          knowledgeData.education.forEach(function(ed){
-            html += createChunkCard(ed.degree + " (" + ed.institution + ")", "Formation", ed.honors + " · " + (ed.skills_learned || ed.skills || ''));
+          knowledgeData.education.forEach(function(ed) {
+            html += createChunkCard(ed.degree + " (" + ed.institution + ")", "Formation", (ed.honors || ed.period || '') + " · " + (ed.skills_learned || ed.details || ''));
           });
         }
-
-        // Expériences
         if (knowledgeData.experiences) {
-          knowledgeData.experiences.forEach(function(exp){
+          knowledgeData.experiences.forEach(function(exp) {
             html += createChunkCard(exp.role + " - " + exp.company, "Expérience", exp.description);
           });
         }
-
-        // Projets
         if (knowledgeData.projects) {
-          knowledgeData.projects.forEach(function(pj){
+          knowledgeData.projects.forEach(function(pj) {
             html += createChunkCard(pj.title, "Projet Phare", pj.summary + " [Technos: " + (pj.technologies ? pj.technologies.join(', ') : '') + "]");
           });
         }
-
-        // FAQ
         if (knowledgeData.faq) {
-          knowledgeData.faq.forEach(function(q){
+          knowledgeData.faq.forEach(function(q) {
             html += createChunkCard("FAQ: " + q.question, "FAQ", q.answer);
+          });
+        }
+        if (knowledgeData.custom_learning && Array.isArray(knowledgeData.custom_learning)) {
+          knowledgeData.custom_learning.forEach(function(cl) {
+            html += createChunkCard(cl.title, cl.category || "JSON Learning", cl.content);
           });
         }
       }
@@ -1153,13 +1709,48 @@ DIRECTIVES ABSOLUES :
     function createChunkCard(title, category, content) {
       return `
         <div class="rag-item">
-          <div style="flex-grow: 1;">
-            <span class="badge-tag">${category}</span>
-            <h4>${title}</h4>
-            <p>${content}</p>
+          <div style="flex-grow: 1; min-width: 0;">
+            <span class="badge-tag">${escapeHtml(category)}</span>
+            <h4>${escapeHtml(title)}</h4>
+            <p>${escapeHtml(content)}</p>
           </div>
         </div>
       `;
+    }
+
+    function buildMergedKnowledgeJSON() {
+      var base = knowledgeData || DEFAULT_KNOWLEDGE_DATA;
+      var exportData = JSON.parse(JSON.stringify(base));
+      var customChunks = getCustomChunks();
+      if (customChunks.length > 0) {
+        exportData.custom_learning = customChunks;
+      }
+      return exportData;
+    }
+
+    function exportKnowledgeJSON() {
+      var exportData = buildMergedKnowledgeJSON();
+      var blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute('href', url);
+      dlAnchor.setAttribute('download', 'knowledge.json');
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      document.body.removeChild(dlAnchor);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      showToast("knowledge.json complet téléchargé !");
+    }
+
+    async function copyKnowledgeJSON() {
+      var exportData = buildMergedKnowledgeJSON();
+      var txt = JSON.stringify(exportData, null, 2);
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("JSON complet copié dans le presse-papiers !");
+      } catch (e) {
+        exportKnowledgeJSON();
+      }
     }
 
     function showToast(msg) {
@@ -1167,49 +1758,70 @@ DIRECTIVES ABSOLUES :
       if (toast) {
         toast.innerText = msg;
         toast.style.display = 'block';
-        setTimeout(function(){ toast.style.display = 'none'; }, 2800);
+        setTimeout(function() { toast.style.display = 'none'; }, 2800);
       }
     }
 
-    function saveAllSettings() {
-      localStorage.setItem('admin_api_key', document.getElementById('apiKey').value.trim());
-      localStorage.setItem('admin_provider', document.getElementById('apiProvider').value);
-      localStorage.setItem('admin_model', document.getElementById('apiModel').value.trim());
-      localStorage.setItem('admin_temp', document.getElementById('apiTemp').value);
-      localStorage.setItem('admin_prompt', document.getElementById('systemPromptText').value.trim());
-      localStorage.setItem('admin_pin', document.getElementById('adminPin').value.trim());
-
-      showToast("Paramètres sauvegardés avec succès !");
+    // ==========================================================
+    // 7. PLAYGROUND DE TEST EN DIRECT
+    // ==========================================================
+    function normalizeText(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
-    function resetDefaultPrompt() {
-      if (confirm('Voulez-vous rétablir le prompt système par défaut ?')) {
-        document.getElementById('systemPromptText').value = defaultPrompt;
-        showToast("Prompt réinitialisé.");
+    function retrieveTopChunks(query) {
+      var base = knowledgeData || DEFAULT_KNOWLEDGE_DATA;
+      var qWords = normalizeText(query).split(/\s+/).filter(function(w) { return w.length > 2; });
+      var allChunks = [];
+
+      // Fiches personnalisées apprises
+      getCustomChunks().forEach(function(c) {
+        allChunks.push({ title: c.title, content: "[" + (c.category || "Appris") + "] " + c.content });
+      });
+
+      if (Array.isArray(base.custom_learning)) {
+        base.custom_learning.forEach(function(c) {
+          allChunks.push({ title: c.title, content: c.content });
+        });
+      }
+      if (base.profile) {
+        allChunks.push({ title: "Profil & Bio", content: base.profile.bio + " Contact: " + base.profile.email + " Tél: " + base.profile.phone });
+      }
+      if (base.education) {
+        base.education.forEach(function(ed) { allChunks.push({ title: ed.degree, content: ed.institution + " " + (ed.honors || '') + " " + (ed.skills_learned || ed.details || '') }); });
+      }
+      if (base.experiences) {
+        base.experiences.forEach(function(exp) { allChunks.push({ title: exp.role, content: exp.company + " " + exp.description }); });
+      }
+      if (base.projects) {
+        base.projects.forEach(function(pj) { allChunks.push({ title: pj.title, content: pj.summary + " " + (pj.metrics || '') }); });
+      }
+      if (base.faq) {
+        base.faq.forEach(function(f) { allChunks.push({ title: f.question, content: f.answer }); });
+      }
+
+      var scored = allChunks.map(function(c) {
+        var score = 0;
+        var normTitle = normalizeText(c.title);
+        var text = normTitle + " " + normalizeText(c.content);
+        qWords.forEach(function(w) {
+          if (text.includes(w)) score += (normTitle.includes(w) ? 4 : 1);
+        });
+        return { chunk: c, score: score };
+      });
+
+      scored.sort(function(a, b) { return b.score - a.score; });
+      return scored.slice(0, 5).filter(function(s) { return s.score > 0; }).map(function(s) { return s.chunk; });
+    }
+
+    function clearPlayground() {
+      playgroundHistory = [];
+      var box = document.getElementById('playMessages');
+      if (box) {
+        box.innerHTML = '<div class="msg msg-ai">Conversation réinitialisée. Posez une nouvelle question de test.</div>';
       }
     }
 
-    function exportKnowledgeJSON() {
-      if (!knowledgeData) return;
-      var exportData = JSON.parse(JSON.stringify(knowledgeData));
-
-      // Fusionner les fiches personnalisées dans le JSON exporté
-      try {
-        var customChunks = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-        if (customChunks.length > 0) {
-          exportData.custom_learning = customChunks;
-        }
-      } catch(e) {}
-
-      var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
-      var dlAnchor = document.createElement('a');
-      dlAnchor.setAttribute("href", dataStr);
-      dlAnchor.setAttribute("download", "knowledge.json");
-      dlAnchor.click();
-      showToast("knowledge.json complet téléchargé !");
-    }
-
-    // Playground Logic
     async function sendPlaygroundMsg() {
       var inp = document.getElementById('playInput');
       var q = inp.value.trim();
@@ -1224,81 +1836,92 @@ DIRECTIVES ABSOLUES :
 
       var aiMsg = document.createElement('div');
       aiMsg.className = 'msg msg-ai';
-      aiMsg.innerHTML = '<em>Recherche dans les documents RAG et génération de la réponse...</em>';
+      aiMsg.innerHTML = '<em>Recherche dans la base RAG et génération de la réponse...</em>';
       box.appendChild(aiMsg);
       box.scrollTop = box.scrollHeight;
 
-      // Récupération RAG locale
       var chunks = retrieveTopChunks(q);
 
       try {
         var key = document.getElementById('apiKey').value.trim();
         var provider = document.getElementById('apiProvider').value;
         var model = document.getElementById('apiModel').value.trim();
+        var temp = document.getElementById('apiTemp').value;
         var prompt = document.getElementById('systemPromptText').value.trim();
 
-        var res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: q,
-            contextChunks: chunks,
-            apiKeyOverride: key,
-            providerOverride: provider,
-            modelOverride: model,
-            systemPromptOverride: prompt
-          })
+        var result = await callChatEndpointOrDirect({
+          message: q,
+          contextChunks: chunks,
+          history: playgroundHistory,
+          apiKeyOverride: key,
+          providerOverride: provider,
+          modelOverride: model,
+          temperatureOverride: temp,
+          systemPromptOverride: prompt,
+          includeSources: true
         });
 
-        var data = await res.json();
-        var reply = data.reply || data.error || "Aucune réponse reçue.";
-        var sources = data.sources && data.sources.length ? `<div class="msg-sources">📄 Sources consultées : ${data.sources.join(', ')}</div>` : '';
-        
-        aiMsg.innerHTML = reply.replace(/\n/g, '<br>') + sources;
-      } catch (err) {
-        // Fallback local direct
-        if (chunks.length > 0) {
-          aiMsg.innerHTML = `<strong>Réponse basée sur le RAG :</strong><br>${chunks[0].content}<div class="msg-sources">📄 Source : ${chunks[0].title}</div>`;
+        if (!result.ok) {
+          aiMsg.innerHTML = '<span style="color: var(--danger); font-weight: 700;">Erreur API (' + result.status + ') :</span> ' + escapeHtml(result.data.error || 'Échec de la requête.');
         } else {
-          aiMsg.innerHTML = "Une erreur est survenue lors de la connexion à l'API.";
+          var reply = result.data.reply;
+          if (!reply && chunks.length > 0) {
+            reply = chunks[0].content;
+          } else if (!reply) {
+            reply = "Aucune fiche RAG correspondante trouvée localement.";
+          }
+          var engineLabel = result.data.provider ? 'Moteur : ' + escapeHtml(result.data.provider) : 'Mode : RAG Local';
+          var sourcesList = (result.data.sources && result.data.sources.length)
+            ? result.data.sources
+            : chunks.map(function(c) { return c.title; });
+          var sourcesHtml = '<div class="msg-sources">' + engineLabel + (sourcesList.length ? ' · Sources : ' + escapeHtml(sourcesList.join(', ')) : '') + '</div>';
+
+          aiMsg.innerHTML = escapeHtml(reply).replace(/\n/g, '<br>') + sourcesHtml;
+          playgroundHistory.push({ role: 'user', content: q });
+          playgroundHistory.push({ role: 'assistant', content: reply });
+        }
+      } catch (err) {
+        if (chunks.length > 0) {
+          aiMsg.innerHTML = escapeHtml(chunks[0].content) + '<div class="msg-sources">Mode : RAG Local · Source : ' + escapeHtml(chunks[0].title) + '</div>';
+        } else {
+          aiMsg.innerHTML = '<span style="color: var(--danger);">Erreur :</span> ' + escapeHtml(err.message);
         }
       }
       box.scrollTop = box.scrollHeight;
     }
 
-    function retrieveTopChunks(query) {
-      if (!knowledgeData) return [];
-      var qWords = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
-      var allChunks = [];
+    // ==========================================================
+    // 8. DRAG & DROP + DÉMARRAGE
+    // ==========================================================
+    document.addEventListener('DOMContentLoaded', function() {
+      initSettings();
 
-      // Inclure les fiches personnalisées apprises
-      try {
-        var custom = JSON.parse(localStorage.getItem('custom_knowledge_chunks') || '[]');
-        if (Array.isArray(custom)) {
-          custom.forEach(c => allChunks.push({ title: c.title, content: "[" + (c.category || "Appris") + "] " + c.content }));
-        }
-      } catch(e) {}
-
-      allChunks.push({ title: "Profil & Bio", content: knowledgeData.profile.bio + " Contact: " + knowledgeData.profile.email });
-      knowledgeData.education.forEach(ed => allChunks.push({ title: ed.degree, content: ed.institution + " " + ed.honors + " " + ed.skills_learned }));
-      knowledgeData.experiences.forEach(exp => allChunks.push({ title: exp.role, content: exp.company + " " + exp.description }));
-      knowledgeData.projects.forEach(pj => allChunks.push({ title: pj.title, content: pj.summary + " " + pj.metrics }));
-      knowledgeData.faq.forEach(f => allChunks.push({ title: f.question, content: f.answer }));
-
-      var scored = allChunks.map(c => {
-        var score = 0;
-        var text = (c.title + " " + c.content).toLowerCase();
-        qWords.forEach(w => {
-          if (text.includes(w)) score += (c.title.toLowerCase().includes(w) ? 3 : 1);
+      var dropZone = document.getElementById('dropZone');
+      if (dropZone) {
+        ['dragenter', 'dragover'].forEach(function(eventName) {
+          dropZone.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('dragover');
+          }, false);
         });
-        return { chunk: c, score: score };
-      });
 
-      scored.sort((a,b) => b.score - a.score);
-      return scored.slice(0, 3).filter(s => s.score > 0).map(s => s.chunk);
-    }
+        ['dragleave', 'drop'].forEach(function(eventName) {
+          dropZone.addEventListener(eventName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('dragover');
+          }, false);
+        });
 
-    document.addEventListener('DOMContentLoaded', initSettings);
+        dropZone.addEventListener('drop', function(e) {
+          var files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length > 0) {
+            handleFileUpload({ target: { files: files, value: '' } });
+          }
+        }, false);
+      }
+    });
   </script>
 </body>
 </html>
